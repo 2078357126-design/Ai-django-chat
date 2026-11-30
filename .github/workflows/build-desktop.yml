@@ -24,6 +24,9 @@ jobs:
           - os: ubuntu-latest
             artifact: AIChat-linux
     runs-on: ${{ matrix.os }}
+    # arm64 托管机偶尔分配失败，失败时不影响其它平台发布；
+    # 缺失的 arm64 包由 macos-arm64.yml 自动补建并重试
+    continue-on-error: ${{ matrix.artifact == 'AIChat-macos-arm64' }}
 
     steps:
       - uses: actions/checkout@v4

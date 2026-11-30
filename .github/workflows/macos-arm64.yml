@@ -1,0 +1,117 @@
+name: macos-arm64
+
+# 专门补构建 Mac M 系列（arm64）安装包。
+# GitHub 的 macOS arm64 托管机经常排队失败，这里在每次桌面构建结束后补一次，
+# 并每 3 小时自动重试，直到该版本已经有 arm64 包为止。
+
+on:
+  workflow_run:
+    workflows: ["build-desktop"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '发布标签（留空则取最新 Release）'
+        required: false
+        default: ''
+  schedule:
+    - cron: '17 */3 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-arm64
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: 解析目标标签
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="$INPUT_TAG"
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 \
+              --json tagName -q '.[0].tagName')
+          fi
+          if [ -z "$TAG" ]; then
+            echo "没有找到发布标签" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: 检查是否已有 arm64 包
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+              -q '.assets[].name' | grep -qx 'AIChat-macos-arm64.zip'; then
+            echo "need=false" >> "$GITHUB_OUTPUT"
+            echo "$TAG 已经有 arm64 包，跳过"
+          else
+            echo "need=true" >> "$GITHUB_OUTPUT"
+            echo "$TAG 缺少 arm64 包，开始构建"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.need == 'true'
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.need == 'true'
+        with:
+          python-version: '3.12'
+
+      - name: 安装依赖
+        if: steps.check.outputs.need == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: 预置 API Key
+        if: steps.check.outputs.need == 'true'
+        shell: bash
+        env:
+          PRESET_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "$PRESET_KEY" ]; then
+            echo "未配置 OPENAI_API_KEY Secret，安装包将要求用户自行填写"
+            exit 0
+          fi
+          printf 'OPENAI_API_KEY=%s\nOPENAI_BASE_URL=https://api.deepseek.com\nOPENAI_MODEL=deepseek-chat\n' "$PRESET_KEY" > preset.env
+
+      - name: 下载本地推理组件
+        if: steps.check.outputs.need == 'true'
+        run: python scripts/fetch_llama.py
+
+      - name: 打包
+        if: steps.check.outputs.need == 'true'
+        run: pyinstaller --noconfirm --clean ai_chat.spec
+
+      - name: 签名
+        if: steps.check.outputs.need == 'true'
+        run: codesign --force --deep --sign - dist/AIChat.app || true
+
+      - name: 压缩
+        if: steps.check.outputs.need == 'true'
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent AIChat.app ../AIChat-macos-arm64.zip
+
+      - name: 上传到 Release
+        if: steps.check.outputs.need == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          gh release upload "$TAG" AIChat-macos-arm64.zip \
+            --clobber --repo "$GITHUB_REPOSITORY"

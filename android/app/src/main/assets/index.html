@@ -76,15 +76,25 @@
   }
   header .header-actions::-webkit-scrollbar { display: none; }
   header .header-actions button {
-    border: none;
-    background: none;
-    color: #6f918a;
+    border: 1px solid rgba(205, 232, 222, .9);
+    background: rgba(255, 255, 255, .72);
+    color: #5f857c;
     font-size: 11px;
-    padding: 4px 4px;
+    padding: 4px 7px;
     border-radius: 999px;
     flex: none;
+    box-shadow: 0 2px 6px rgba(120, 165, 152, .10);
   }
-  header .header-actions button:active { background: rgba(160, 210, 196, .3); }
+  /* 可爱按键：按下去会轻轻回弹 */
+  button {
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  button:active { transform: scale(.9); }
+  header .header-actions button:active {
+    background: #e4f6ef;
+    box-shadow: 0 1px 2px rgba(120, 165, 152, .12);
+  }
   #messages {
     flex: 1;
     min-height: 0;
@@ -279,14 +289,15 @@
   .notice-actions { display: flex; gap: 8px; margin-top: 8px; }
   .notice-actions button {
     height: 26px;
-    padding: 0 12px;
+    padding: 0 13px;
     border: none;
     border-radius: 999px;
     font-size: 12px;
-    background: #7f9ee6;
-    color: #fff;
+    background: linear-gradient(135deg, #ffb7c9 0%, #ffd6a5 100%);
+    color: #7a4a55;
+    box-shadow: 0 3px 8px rgba(230, 160, 175, .28);
   }
-  .notice-actions button.ghost { background: #fff; color: #6f86c9; }
+  .notice-actions button.ghost { background: #fff; color: #8a6f78; }
   form {
     display: flex;
     gap: 8px;
@@ -326,6 +337,10 @@
     color: #fff;
     font-size: 14px;
     box-shadow: 0 6px 14px rgba(124, 185, 196, .28);
+  }
+  #send:active {
+    transform: scale(.93) translateY(1px);
+    box-shadow: 0 2px 6px rgba(124, 185, 196, .2);
   }
   #send:disabled {
     background: #cfe6de;
@@ -374,10 +389,13 @@
     justify-content: space-between;
   }
   .sheet-head button {
-    border: none;
-    background: none;
+    border: 1px solid rgba(205, 232, 222, .9);
+    background: #fff;
     color: #4fa992;
-    font-size: 14px;
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(120, 165, 152, .12);
   }
   .sheet-body {
     padding: 4px 18px 18px;
@@ -433,6 +451,7 @@
   .model-actions button.primary {
     background: linear-gradient(135deg, #63bfa6 0%, #6f9fd0 100%);
     color: #fff;
+    box-shadow: 0 3px 8px rgba(124, 185, 196, .25);
   }
   .model-actions button.danger { background: transparent; color: #c26a58; }
   .model-bar {
@@ -1434,6 +1453,41 @@
     messagesEl.appendChild(box);
     scrollToBottom();
   };
+
+  // 可爱按键音：点按钮时合成一声轻脆的“叮”，不依赖音频文件
+  var tapAudio = null;
+  var lastTapAt = 0;
+  function playTapSound() {
+    var now = Date.now();
+    if (now - lastTapAt < 70) return;
+    lastTapAt = now;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!tapAudio) tapAudio = new Ctx();
+      if (tapAudio.state === 'suspended') tapAudio.resume();
+      var t = tapAudio.currentTime;
+      var osc = tapAudio.createOscillator();
+      var gain = tapAudio.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1046.5, t);
+      osc.frequency.exponentialRampToValueAtTime(1568, t + 0.07);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.07, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      osc.connect(gain);
+      gain.connect(tapAudio.destination);
+      osc.start(t);
+      osc.stop(t + 0.14);
+    } catch (e) { /* 浏览器限制音频时静默 */ }
+  }
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (target && target.closest
+        && target.closest('button, .desk-btn, .desk-row')) {
+      playTapSound();
+    }
+  }, true);
 
   // 延迟一拍，确保原生桥接已就绪后再读取角色和记录
   setTimeout(restoreHistory, 0);

@@ -1,7 +1,7 @@
 {
-  "versionCode": 34,
-  "versionName": "3.6.1",
+  "versionCode": 35,
+  "versionName": "3.7",
   "notify": true,
   "url": "https://raw.githubusercontent.com/2078357126-design/Ai-django-chat/main/dist-android/AIChat-android.apk",
-  "notes": "界面换成液晶治愈风：奶油薄荷底色、细网格纹理、磨砂顶栏和柔和圆角气泡，输入框与面板同步换肤，整体更安静；回复保持精简，表情包偶尔出现。"
+  "notes": "按键换成可爱风：圆润软萌的小胶囊，按下去会轻轻回弹，并发出清脆的“叮”一声；顶栏、发送、弹窗按钮都同步；版本号以后自动递增。"
 }

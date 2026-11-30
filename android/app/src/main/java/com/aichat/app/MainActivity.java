@@ -19,6 +19,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Matrix;
+import android.graphics.drawable.GradientDrawable;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
@@ -32,7 +33,9 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.Base64;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -387,20 +390,306 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
+    // ---------------- 可爱风统一样式（与网页端保持一致） ----------------
+
+    private static final int UI_BG = 0xFFF2F8F4;
+    private static final int UI_CARD = 0xFFFFFFFF;
+    private static final int UI_SOFT = 0xFFF4FBF8;
+    private static final int UI_TEXT = 0xFF344B46;
+    private static final int UI_TEXT_SOFT = 0xFF5F857C;
+    private static final int UI_HINT = 0xFF8A9099;
+    private static final int UI_BORDER = 0xFFCDE8DE;
+    private static final int UI_ACCENT = 0xFF2F9D8A;
+    private static final int UI_DANGER = 0xFFB25248;
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable rounded(int fill, int stroke, float radiusDp) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(fill);
+        bg.setCornerRadius(dp(radiusDp));
+        if (stroke != 0) {
+            bg.setStroke(dp(1), stroke);
+        }
+        return bg;
+    }
+
+    /** 主按钮：薄荷到浅蓝的渐变胶囊，和网页里的发送键一致。 */
+    private GradientDrawable accentFill() {
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF63BFA6, 0xFF6F9FD0});
+        bg.setCornerRadius(dp(999));
+        return bg;
+    }
+
+    /** 危险操作：粉橙渐变，和网页的更新按钮同一套配色。 */
+    private GradientDrawable dangerFill() {
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFFFFB7C9, 0xFFFFD6A5});
+        bg.setCornerRadius(dp(999));
+        return bg;
+    }
+
+    /** 按下时轻轻回弹，点哪儿都有反馈。 */
+    private void pressable(android.view.View view) {
+        view.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(70).start();
+            } else if (event.getAction() == MotionEvent.ACTION_UP
+                    || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(110).start();
+            }
+            return false;
+        });
+    }
+
+    private Button pillButton(String text, boolean primary) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setTextSize(15);
+        button.setAllCaps(false);
+        button.setGravity(Gravity.CENTER);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setPadding(dp(18), dp(11), dp(18), dp(11));
+        if (primary) {
+            button.setBackground(accentFill());
+            button.setTextColor(Color.WHITE);
+        } else {
+            button.setBackground(rounded(UI_CARD, UI_BORDER, 999));
+            button.setTextColor(UI_TEXT_SOFT);
+        }
+        button.setStateListAnimator(null);
+        pressable(button);
+        return button;
+    }
+
+    /** 小号胶囊，用在列表里的「编辑 / 删除 / 返回」。 */
+    private Button chipButton(String text, int color) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setTextSize(12);
+        button.setAllCaps(false);
+        button.setGravity(Gravity.CENTER);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setPadding(dp(12), dp(7), dp(12), dp(7));
+        button.setBackground(rounded(UI_SOFT, UI_BORDER, 999));
+        button.setTextColor(color);
+        button.setStateListAnimator(null);
+        pressable(button);
+        return button;
+    }
+
+    private Button linkButton(String text, int color) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setTextSize(14);
+        button.setAllCaps(false);
+        button.setBackgroundColor(Color.TRANSPARENT);
+        button.setTextColor(color);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setStateListAnimator(null);
+        pressable(button);
+        return button;
+    }
+
+    private EditText cuteInput(EditText input) {
+        input.setBackground(rounded(UI_SOFT, UI_BORDER, 14));
+        input.setPadding(dp(14), dp(12), dp(14), dp(12));
+        input.setTextColor(UI_TEXT);
+        input.setHintTextColor(UI_HINT);
+        input.setTextSize(14);
+        return input;
+    }
+
+    /** 白底圆角卡片，包住一行列表。 */
+    private LinearLayout cardRow() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setBackground(rounded(UI_CARD, 0, 16));
+        card.setPadding(dp(14), dp(8), dp(10), dp(8));
+        card.setElevation(dp(2));
+        return card;
+    }
+
+    private LinearLayout.LayoutParams cardParams() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        return params;
+    }
+
+    private void styleWindow(AlertDialog dialog) {
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(rounded(UI_CARD, 0, 22));
+            window.setDimAmount(0.32f);
+        }
+        styleDialogButton(dialog, AlertDialog.BUTTON_POSITIVE, true);
+        styleDialogButton(dialog, AlertDialog.BUTTON_NEUTRAL, false);
+        styleDialogButton(dialog, AlertDialog.BUTTON_NEGATIVE, false);
+    }
+
+    private void styleDialogButton(AlertDialog dialog, int which, boolean primary) {
+        Button button = dialog.getButton(which);
+        if (button == null) {
+            return;
+        }
+        button.setAllCaps(false);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setPadding(dp(16), dp(9), dp(16), dp(9));
+        if (primary) {
+            button.setBackground(accentFill());
+            button.setTextColor(Color.WHITE);
+        } else {
+            button.setBackground(rounded(UI_SOFT, UI_BORDER, 999));
+            button.setTextColor(UI_TEXT_SOFT);
+        }
+    }
+
+    private TextView sheetTitle(String text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(17);
+        view.setTextColor(UI_TEXT);
+        return view;
+    }
+
+    private LinearLayout sheetBox() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(18), dp(18), dp(14));
+        return box;
+    }
+
+    /** 选项面板：圆角卡片 + 胶囊选项，替代系统自带的方形列表。 */
+    private interface OptionPick {
+        void onPick(int index);
+    }
+
+    private void showOptionSheet(String title, String[] items, final OptionPick pick) {
+        final AlertDialog dialog = new AlertDialog.Builder(this).create();
+        LinearLayout box = sheetBox();
+        box.addView(sheetTitle(title));
+        for (int i = 0; i < items.length; i++) {
+            final int index = i;
+            TextView item = new TextView(this);
+            item.setText(items[i]);
+            item.setTextSize(15);
+            item.setTextColor(UI_TEXT);
+            item.setBackground(rounded(UI_SOFT, UI_BORDER, 14));
+            item.setPadding(dp(16), dp(13), dp(16), dp(13));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.topMargin = dp(10);
+            box.addView(item, params);
+            pressable(item);
+            item.setOnClickListener(v -> {
+                dialog.dismiss();
+                pick.onPick(index);
+            });
+        }
+        Button cancel = pillButton("取消", false);
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cancelParams.topMargin = dp(14);
+        box.addView(cancel, cancelParams);
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        dialog.setView(box);
+        dialog.show();
+        styleWindow(dialog);
+    }
+
+    /** 确认面板：白色圆角卡片 + 两个胶囊按钮。 */
+    private void showConfirm(String title, String message, String okText,
+                             boolean danger, final Runnable onOk) {
+        final AlertDialog dialog = new AlertDialog.Builder(this).create();
+        LinearLayout box = sheetBox();
+        box.addView(sheetTitle(title));
+        if (message != null && !message.isEmpty()) {
+            TextView text = new TextView(this);
+            text.setText(message);
+            text.setTextSize(14);
+            text.setLineSpacing(dp(4), 1f);
+            text.setTextColor(UI_TEXT_SOFT);
+            text.setPadding(0, dp(10), 0, 0);
+            box.addView(text);
+        }
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.END);
+        Button cancelButton = pillButton("取消", false);
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        actions.addView(cancelButton, cancelParams);
+        Button okButton = pillButton(okText, true);
+        if (danger) {
+            okButton.setBackground(dangerFill());
+            okButton.setTextColor(0xFF7A4A55);
+        }
+        LinearLayout.LayoutParams okParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        okParams.leftMargin = dp(10);
+        actions.addView(okButton, okParams);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionParams.topMargin = dp(16);
+        box.addView(actions, actionParams);
+        cancelButton.setOnClickListener(v -> dialog.dismiss());
+        okButton.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (onOk != null) {
+                onOk.run();
+            }
+        });
+        dialog.setView(box);
+        dialog.show();
+        styleWindow(dialog);
+    }
+
+    private void showInfo(String title, String message) {
+        final AlertDialog dialog = new AlertDialog.Builder(this).create();
+        LinearLayout box = sheetBox();
+        box.addView(sheetTitle(title));
+        TextView text = new TextView(this);
+        text.setText(message);
+        text.setTextSize(14);
+        text.setLineSpacing(dp(4), 1f);
+        text.setTextColor(UI_TEXT_SOFT);
+        text.setPadding(0, dp(10), 0, 0);
+        box.addView(text);
+        Button ok = pillButton("知道了", true);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(16);
+        box.addView(ok, params);
+        ok.setOnClickListener(v -> dialog.dismiss());
+        dialog.setView(box);
+        dialog.show();
+        styleWindow(dialog);
+    }
+
     private void showKeySetup() {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(60, 120, 60, 60);
+        layout.setPadding(dp(20), dp(36), dp(20), dp(24));
+        layout.setBackgroundColor(UI_BG);
 
         LinearLayout topRow = new LinearLayout(this);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        Button back = new Button(this);
-        back.setText("返回");
-        back.setBackgroundColor(Color.TRANSPARENT);
-        back.setTextColor(Color.parseColor("#3370FF"));
-        back.setPadding(0, 0, 0, 0);
+        Button back = chipButton("返回", UI_ACCENT);
         back.setOnClickListener(v -> {
             if (getApiKey().isEmpty()) {
                 finish();
@@ -413,9 +702,8 @@ public class MainActivity extends Activity {
         TextView title = new TextView(this);
         title.setText("AI云");
         title.setTextSize(24);
-        title.setTextColor(Color.parseColor("#1F2329"));
-        title.setPadding(Math.round(12 * getResources().getDisplayMetrics().density),
-                0, 0, 0);
+        title.setTextColor(UI_TEXT);
+        title.setPadding(dp(12), 0, 0, 0);
         topRow.addView(title, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -424,8 +712,8 @@ public class MainActivity extends Activity {
         final TextView balanceView = new TextView(this);
         balanceView.setText("余额：查询中…");
         balanceView.setTextSize(13);
-        balanceView.setTextColor(Color.parseColor("#4E5969"));
-        balanceView.setPadding(0, 6, 0, 2);
+        balanceView.setTextColor(UI_TEXT_SOFT);
+        balanceView.setPadding(0, dp(8), 0, 0);
         layout.addView(balanceView, fullWidth());
         fetchBalance(balanceView, getApiKey());
 
@@ -433,8 +721,9 @@ public class MainActivity extends Activity {
         hint.setText("粘贴 DeepSeek API Key 后即可聊天。\n"
                 + "最多保存 3 个，最新的排最上面；点一下可切换，超出会自动删掉最下面的。");
         hint.setTextSize(13);
-        hint.setTextColor(Color.parseColor("#8A9099"));
-        hint.setPadding(0, 20, 0, 24);
+        hint.setLineSpacing(dp(3), 1f);
+        hint.setTextColor(UI_HINT);
+        hint.setPadding(0, dp(18), 0, dp(14));
         layout.addView(hint, fullWidth());
 
         List<String> keys = getKeys();
@@ -442,32 +731,26 @@ public class MainActivity extends Activity {
             TextView label = new TextView(this);
             label.setText("已保存的 Key");
             label.setTextSize(13);
-            label.setTextColor(Color.parseColor("#1F2329"));
-            label.setPadding(0, 0, 0, 4);
+            label.setTextColor(UI_TEXT);
+            label.setPadding(0, 0, 0, dp(2));
             layout.addView(label, fullWidth());
 
             for (int i = 0; i < keys.size(); i++) {
                 final int index = i;
                 final String key = keys.get(i);
 
-                LinearLayout row = new LinearLayout(this);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(0, 10, 0, 10);
+                LinearLayout row = cardRow();
 
                 TextView info = new TextView(this);
                 info.setText(maskKey(key) + (i == 0 ? "（使用中）" : ""));
                 info.setTextSize(14);
-                info.setTextColor(Color.parseColor(i == 0 ? "#1F2329" : "#4E5969"));
-                info.setPadding(0, 12, 0, 12);
+                info.setTextColor(i == 0 ? UI_TEXT : UI_TEXT_SOFT);
+                info.setPadding(dp(4), dp(4), dp(4), dp(4));
                 LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 row.addView(info, infoParams);
 
-                Button del = new Button(this);
-                del.setText("删除");
-                del.setBackgroundColor(Color.TRANSPARENT);
-                del.setTextColor(Color.parseColor("#D4380D"));
+                Button del = chipButton("删除", UI_DANGER);
                 del.setOnClickListener(v -> {
                     List<String> current = getKeys();
                     if (index < current.size()) {
@@ -490,17 +773,16 @@ public class MainActivity extends Activity {
                         openChat();
                     });
                 }
-                layout.addView(row, fullWidth());
+                layout.addView(row, cardParams());
             }
         }
 
         EditText input = new EditText(this);
         input.setHint("sk-...");
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        layout.addView(input, fullWidth());
+        layout.addView(cuteInput(input), fullWidth());
 
-        Button save = new Button(this);
-        save.setText("保存并开始");
+        Button save = pillButton("保存并开始", true);
         save.setOnClickListener(v -> {
             String value = input.getText().toString().trim();
             if (value.isEmpty()) {
@@ -516,28 +798,32 @@ public class MainActivity extends Activity {
             saveKeys(current);
             openChat();
         });
-        layout.addView(save, fullWidth());
+        LinearLayout.LayoutParams saveParams = fullWidth();
+        saveParams.topMargin = dp(14);
+        layout.addView(save, saveParams);
 
-        Button local = new Button(this);
-        local.setText("不填 Key，先用本地模型");
-        local.setBackgroundColor(Color.TRANSPARENT);
-        local.setTextColor(Color.parseColor("#3370FF"));
+        Button local = linkButton("不填 Key，先用本地模型", UI_ACCENT);
         local.setOnClickListener(v -> {
             if (LocalModelManager.CLOUD.equals(modelManager.activeId())) {
                 modelManager.select(modelManager.firstInstalledId());
             }
             openChat();
         });
-        layout.addView(local, fullWidth());
+        LinearLayout.LayoutParams localParams = fullWidth();
+        localParams.topMargin = dp(6);
+        layout.addView(local, localParams);
 
         TextView version = new TextView(this);
         version.setText("版本 " + appVersionName());
         version.setTextSize(11);
-        version.setTextColor(Color.parseColor("#C0C4CC"));
-        version.setPadding(0, 18, 0, 0);
+        version.setTextColor(UI_HINT);
+        version.setPadding(0, dp(18), 0, 0);
         layout.addView(version, fullWidth());
 
-        setContentView(layout);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(UI_BG);
+        scroll.addView(layout);
+        setContentView(scroll);
     }
 
     private String appVersionName() {
@@ -658,26 +944,21 @@ public class MainActivity extends Activity {
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(60, 120, 60, 60);
+        layout.setPadding(dp(20), dp(36), dp(20), dp(24));
 
         LinearLayout topRow = new LinearLayout(this);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        Button back = new Button(this);
-        back.setText("返回");
-        back.setBackgroundColor(Color.TRANSPARENT);
-        back.setTextColor(Color.parseColor("#3370FF"));
-        back.setPadding(0, 0, 0, 0);
+        Button back = chipButton("返回", UI_ACCENT);
         back.setOnClickListener(v -> openChat());
         topRow.addView(back);
 
         TextView title = new TextView(this);
         title.setText("角色");
         title.setTextSize(24);
-        title.setTextColor(Color.parseColor("#1F2329"));
-        title.setPadding(Math.round(12 * getResources().getDisplayMetrics().density),
-                0, 0, 0);
+        title.setTextColor(UI_TEXT);
+        title.setPadding(dp(12), 0, 0, 0);
         topRow.addView(title, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         layout.addView(topRow, fullWidth());
@@ -685,42 +966,37 @@ public class MainActivity extends Activity {
         TextView hint = new TextView(this);
         hint.setText("点角色即可切换；点自定义角色的头像可更换，小云头像固定。");
         hint.setTextSize(13);
-        hint.setTextColor(Color.parseColor("#8A9099"));
-        hint.setPadding(0, 8, 0, 16);
+        hint.setTextColor(UI_HINT);
+        hint.setPadding(0, dp(8), 0, dp(10));
         layout.addView(hint, fullWidth());
 
         // 默认角色：置顶，名字和应用图标头像都不可更改
-        LinearLayout defaultRow = new LinearLayout(this);
-        defaultRow.setOrientation(LinearLayout.HORIZONTAL);
-        defaultRow.setGravity(Gravity.CENTER_VERTICAL);
-        defaultRow.setPadding(0, 14, 0, 14);
+        LinearLayout defaultRow = cardRow();
         defaultRow.setOnClickListener(v -> selectRole(""));
         ImageView defaultAvatar = new ImageView(this);
         setRoleAvatar(defaultAvatar, "");
         defaultAvatar.setContentDescription("小云头像，固定不可更换");
         defaultAvatar.setOnClickListener(v -> showAvatarPicker(""));
-        int avatarSize = Math.round(44 * getResources().getDisplayMetrics().density);
+        int avatarSize = dp(44);
         LinearLayout.LayoutParams defaultAvatarParams = new LinearLayout.LayoutParams(
                 avatarSize, avatarSize);
-        defaultAvatarParams.rightMargin = Math.round(10 * getResources().getDisplayMetrics().density);
+        defaultAvatarParams.rightMargin = dp(10);
         defaultRow.addView(defaultAvatar, defaultAvatarParams);
         TextView defaultInfo = new TextView(this);
         defaultInfo.setText("小云（默认）" + (activeId.isEmpty() ? "（使用中）" : "")
                 + "\n系统默认角色，名字和头像不可更改");
         defaultInfo.setTextSize(14);
-        defaultInfo.setTextColor(Color.parseColor(activeId.isEmpty() ? "#1F2329" : "#4E5969"));
+        defaultInfo.setTextColor(activeId.isEmpty() ? UI_TEXT : UI_TEXT_SOFT);
+        defaultInfo.setPadding(dp(4), dp(4), dp(4), dp(4));
         defaultRow.addView(defaultInfo, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        layout.addView(defaultRow, fullWidth());
+        layout.addView(defaultRow, cardParams());
 
         for (int i = 0; i < roles.size(); i++) {
             final Role role = roles.get(i);
             final boolean active = role.id.equals(activeId);
 
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, 8, 0, 8);
+            LinearLayout row = cardRow();
 
             ImageView avatar = new ImageView(this);
             setRoleAvatar(avatar, role.id);
@@ -728,7 +1004,7 @@ public class MainActivity extends Activity {
             avatar.setOnClickListener(v -> showAvatarPicker(role.id));
             LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(
                     avatarSize, avatarSize);
-            avatarParams.rightMargin = Math.round(10 * getResources().getDisplayMetrics().density);
+            avatarParams.rightMargin = dp(10);
             row.addView(avatar, avatarParams);
 
             TextView info = new TextView(this);
@@ -738,79 +1014,75 @@ public class MainActivity extends Activity {
                     : (role.story.length() > 24 ? role.story.substring(0, 24) + "…" : role.story);
             info.setText(label + "\n" + preview);
             info.setTextSize(14);
-            info.setTextColor(Color.parseColor(active ? "#1F2329" : "#4E5969"));
-            info.setPadding(0, 6, 0, 6);
+            info.setTextColor(active ? UI_TEXT : UI_TEXT_SOFT);
+            info.setPadding(dp(4), dp(4), dp(4), dp(4));
             info.setOnClickListener(v -> selectRole(role.id));
             row.addView(info, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            Button edit = new Button(this);
-            edit.setText("编辑");
-            edit.setBackgroundColor(Color.TRANSPARENT);
-            edit.setTextColor(Color.parseColor("#3370FF"));
+            Button edit = chipButton("编辑", UI_ACCENT);
             edit.setOnClickListener(v -> showRoleEditor(role));
             row.addView(edit);
 
-            Button del = new Button(this);
-            del.setText("删除");
-            del.setBackgroundColor(Color.TRANSPARENT);
-            del.setTextColor(Color.parseColor("#D4380D"));
+            Button del = chipButton("删除", UI_DANGER);
+            LinearLayout.LayoutParams delParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            delParams.leftMargin = dp(6);
             del.setOnClickListener(v -> confirmDeleteRole(role));
-            row.addView(del);
+            row.addView(del, delParams);
 
-            layout.addView(row, fullWidth());
+            layout.addView(row, cardParams());
         }
 
-        Button create = new Button(this);
-        create.setText("＋ 创建角色");
+        Button create = pillButton("＋ 创建角色", true);
+        LinearLayout.LayoutParams createParams = fullWidth();
+        createParams.topMargin = dp(14);
         create.setOnClickListener(v -> showRoleEditor(null));
-        create.setPadding(0, 16, 0, 0);
-        layout.addView(create, fullWidth());
+        layout.addView(create, createParams);
 
         TextView version = new TextView(this);
         version.setText("版本 " + appVersionName());
         version.setTextSize(11);
-        version.setTextColor(Color.parseColor("#C0C4CC"));
-        version.setPadding(0, 18, 0, 0);
+        version.setTextColor(UI_HINT);
+        version.setPadding(0, dp(18), 0, 0);
         layout.addView(version, fullWidth());
 
-        setContentView(layout);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(UI_BG);
+        scroll.addView(layout);
+        setContentView(scroll);
     }
 
     private void confirmDeleteRole(final Role role) {
-        new AlertDialog.Builder(this)
-                .setTitle("删除角色")
-                .setMessage("确定删除「" + role.name + "」吗？")
-                .setPositiveButton("删除", (dialog, which) -> {
-                    List<Role> roles = loadRoles();
-                    for (int i = 0; i < roles.size(); i++) {
-                        if (roles.get(i).id.equals(role.id)) {
-                            roles.remove(i);
-                            break;
-                        }
-                    }
-                    saveRoles(roles);
-                    SharedPreferences.Editor editor = getSharedPreferences(PREFS, MODE_PRIVATE)
-                            .edit().remove(avatarKey(role.id));
-                    if (role.id.equals(activeRoleId())) {
-                        editor.putString(KEY_ACTIVE_ROLE, "");
-                    }
-                    editor.apply();
-                    showRoleList();
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        showConfirm("删除角色", "确定删除「" + role.name + "」吗？", "删除", true, () -> {
+            List<Role> roles = loadRoles();
+            for (int i = 0; i < roles.size(); i++) {
+                if (roles.get(i).id.equals(role.id)) {
+                    roles.remove(i);
+                    break;
+                }
+            }
+            saveRoles(roles);
+            SharedPreferences.Editor editor = getSharedPreferences(PREFS, MODE_PRIVATE)
+                    .edit().remove(avatarKey(role.id));
+            if (role.id.equals(activeRoleId())) {
+                editor.putString(KEY_ACTIVE_ROLE, "");
+            }
+            editor.apply();
+            showRoleList();
+        });
     }
 
     private void showRoleEditor(final Role existing) {
         final boolean isNew = existing == null;
 
         float density = getResources().getDisplayMetrics().density;
-        int pad = Math.round(20 * density);
+        int pad = Math.round(18 * density);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, Math.round(8 * density), pad, 0);
+        box.setPadding(pad, Math.round(18 * density), pad, 0);
+        box.addView(sheetTitle(isNew ? "创建角色" : "编辑角色"));
 
         box.addView(settingLabel("名字"));
         final EditText nameInput = new EditText(this);
@@ -819,7 +1091,7 @@ public class MainActivity extends Activity {
         if (!isNew) {
             nameInput.setText(existing.name);
         }
-        box.addView(nameInput);
+        box.addView(cuteInput(nameInput), fullWidth());
 
         box.addView(settingLabel("性别"));
         final RadioGroup genderGroup = new RadioGroup(this);
@@ -829,6 +1101,8 @@ public class MainActivity extends Activity {
             RadioButton button = new RadioButton(this);
             button.setId(2000 + i);
             button.setText(genders[i]);
+            button.setTextColor(UI_TEXT);
+            button.setTextSize(14);
             genderGroup.addView(button);
             if (!isNew && genders[i].equals(existing.gender)) {
                 button.setChecked(true);
@@ -848,12 +1122,12 @@ public class MainActivity extends Activity {
         if (!isNew) {
             storyInput.setText(existing.story);
         }
-        box.addView(storyInput);
+        box.addView(cuteInput(storyInput), fullWidth());
 
         final TextView counter = new TextView(this);
         counter.setTextSize(11);
-        counter.setTextColor(Color.parseColor("#8A9099"));
-        counter.setPadding(0, 4, 0, 0);
+        counter.setTextColor(UI_HINT);
+        counter.setPadding(0, dp(4), 0, 0);
         counter.setText((isNew ? 0 : existing.story.length()) + "/" + MAX_STORY);
         box.addView(counter);
         storyInput.addTextChangedListener(new TextWatcher() {
@@ -875,14 +1149,15 @@ public class MainActivity extends Activity {
         scroll.addView(box);
 
         final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(isNew ? "创建角色" : "编辑角色")
                 .setView(scroll)
                 .setPositiveButton("保存", null)
                 .setNegativeButton("取消", null)
                 .create();
 
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
+        dialog.setOnShowListener(d -> {
+            styleWindow(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setOnClickListener(v -> {
                     String name = nameInput.getText().toString().trim();
                     if (name.isEmpty()) {
                         Toast.makeText(this, "请填写角色名字", Toast.LENGTH_SHORT).show();
@@ -919,7 +1194,8 @@ public class MainActivity extends Activity {
                     }
                     dialog.dismiss();
                     openChat();
-                }));
+                    });
+        });
         dialog.show();
     }
 
@@ -932,19 +1208,15 @@ public class MainActivity extends Activity {
 
     private void showWallpaperPicker() {
         String[] items = {"拍照", "从相册选择", "恢复默认壁纸"};
-        new AlertDialog.Builder(this)
-                .setTitle("聊天壁纸")
-                .setItems(items, (dialog, which) -> {
-                    if (which == 0) {
-                        takeWallpaperPhoto();
-                    } else if (which == 1) {
-                        pickWallpaperFromGallery();
-                    } else {
-                        resetWallpaper();
-                    }
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        showOptionSheet("聊天壁纸", items, which -> {
+            if (which == 0) {
+                takeWallpaperPhoto();
+            } else if (which == 1) {
+                pickWallpaperFromGallery();
+            } else {
+                resetWallpaper();
+            }
+        });
     }
 
     private void takeWallpaperPhoto() {
@@ -1036,19 +1308,15 @@ public class MainActivity extends Activity {
         }
         avatarRoleId = roleId;
         String[] items = {"拍照", "从相册选择", "恢复默认头像"};
-        new AlertDialog.Builder(this)
-                .setTitle("更换角色头像")
-                .setItems(items, (dialog, which) -> {
-                    if (which == 0) {
-                        takeAvatarPhoto();
-                    } else if (which == 1) {
-                        pickAvatarFromGallery();
-                    } else {
-                        resetAvatar(roleId);
-                    }
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        showOptionSheet("更换角色头像", items, which -> {
+            if (which == 0) {
+                takeAvatarPhoto();
+            } else if (which == 1) {
+                pickAvatarFromGallery();
+            } else {
+                resetAvatar(roleId);
+            }
+        });
     }
 
     private void takeAvatarPhoto() {
@@ -1336,23 +1604,14 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void confirmClearHistory() {
-            runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("清空聊天记录")
-                    .setMessage("确定要删除全部聊天记录吗？")
-                    .setPositiveButton("清空", (dialog, which) -> runJs("window.__clearAll()"))
-                    .setNegativeButton("取消", null)
-                    .show());
+            runOnUiThread(() -> showConfirm("清空聊天记录", "确定要删除全部聊天记录吗？",
+                    "清空", true, () -> runJs("window.__clearAll()")));
         }
 
         @JavascriptInterface
         public void confirmDeleteTurn(final int index) {
-            runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("删除记录")
-                    .setMessage("确定删除这条聊天记录吗？")
-                    .setPositiveButton("删除",
-                            (dialog, which) -> runJs("window.__deleteTurn(" + index + ")"))
-                    .setNegativeButton("取消", null)
-                    .show());
+            runOnUiThread(() -> showConfirm("删除记录", "确定删除这条聊天记录吗？",
+                    "删除", true, () -> runJs("window.__deleteTurn(" + index + ")")));
         }
 
         @JavascriptInterface
@@ -1787,37 +2046,33 @@ public class MainActivity extends Activity {
 
     private void showVoicePicker() {
         if (tts == null || !ttsReady) {
-            new AlertDialog.Builder(this)
-                    .setTitle("语音")
-                    .setMessage(ttsFailed
-                            ? "没有找到可用的语音引擎。\n请到「设置 → 无障碍/语言 → 文字转语音」里启用或安装一个语音服务（如系统自带的语音引擎）。"
-                            : "语音引擎正在初始化，请过几秒再点一次。")
-                    .setPositiveButton("知道了", null)
-                    .show();
+            showInfo("语音", ttsFailed
+                    ? "没有找到可用的语音引擎。\n请到「设置 → 无障碍/语言 → 文字转语音」里启用或安装一个语音服务（如系统自带的语音引擎）。"
+                    : "语音引擎正在初始化，请过几秒再点一次。");
             return;
         }
         final SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         final List<Preset> presets = loadPresets();
         final int active = prefs.getInt(KEY_ACTIVE, -1);
 
-        float density = getResources().getDisplayMetrics().density;
-        int pad = Math.round(20 * density);
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, Math.round(8 * density), pad, 0);
+        LinearLayout box = sheetBox();
+        box.addView(sheetTitle("音色"));
 
         TextView defaultRow = new TextView(this);
         defaultRow.setText("系统默认音色" + (active < 0 ? "（使用中）" : ""));
         defaultRow.setTextSize(14);
-        defaultRow.setTextColor(Color.parseColor(active < 0 ? "#1F2329" : "#4E5969"));
-        defaultRow.setPadding(0, 16, 0, 16);
+        defaultRow.setTextColor(active < 0 ? UI_TEXT : UI_TEXT_SOFT);
+        defaultRow.setBackground(rounded(UI_SOFT, UI_BORDER, 14));
+        defaultRow.setPadding(dp(16), dp(13), dp(16), dp(13));
         defaultRow.setOnClickListener(v -> {
             prefs.edit().putInt(KEY_ACTIVE, -1).apply();
             applyDefaultVoice();
             reopenVoiceManager();
         });
-        box.addView(defaultRow);
+        pressable(defaultRow);
+        LinearLayout.LayoutParams defaultParams = fullWidth();
+        defaultParams.topMargin = dp(10);
+        box.addView(defaultRow, defaultParams);
 
         box.addView(settingLabel("已保存的音色（最多 " + MAX_PRESETS + " 个）"));
 
@@ -1825,8 +2080,8 @@ public class MainActivity extends Activity {
             TextView empty = new TextView(this);
             empty.setText("还没有自定义音色，点下方「添加新音色」创建一个。");
             empty.setTextSize(13);
-            empty.setTextColor(Color.parseColor("#8A9099"));
-            empty.setPadding(0, 4, 0, 10);
+            empty.setTextColor(UI_HINT);
+            empty.setPadding(0, dp(4), 0, dp(8));
             box.addView(empty);
         }
 
@@ -1834,17 +2089,14 @@ public class MainActivity extends Activity {
             final int index = i;
             final Preset preset = presets.get(i);
 
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, 8, 0, 8);
+            LinearLayout row = cardRow();
 
             TextView info = new TextView(this);
             info.setText(preset.name + (i == active ? "（使用中）" : "")
                     + "\n音调 " + fmt1(preset.pitch) + " · 语速 " + fmt1(preset.rate));
             info.setTextSize(14);
-            info.setTextColor(Color.parseColor(i == active ? "#1F2329" : "#4E5969"));
-            info.setPadding(0, 6, 0, 6);
+            info.setTextColor(i == active ? UI_TEXT : UI_TEXT_SOFT);
+            info.setPadding(dp(4), dp(4), dp(4), dp(4));
             info.setOnClickListener(v -> {
                 prefs.edit().putInt(KEY_ACTIVE, index).apply();
                 applyPreset(preset);
@@ -1853,10 +2105,7 @@ public class MainActivity extends Activity {
             row.addView(info, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            Button del = new Button(this);
-            del.setText("删除");
-            del.setBackgroundColor(Color.TRANSPARENT);
-            del.setTextColor(Color.parseColor("#D4380D"));
+            Button del = chipButton("删除", UI_DANGER);
             del.setOnClickListener(v -> {
                 List<Preset> current = loadPresets();
                 if (index >= current.size()) {
@@ -1880,13 +2129,12 @@ public class MainActivity extends Activity {
             });
             row.addView(del);
 
-            box.addView(row);
+            box.addView(row, cardParams());
         }
 
-        Button add = new Button(this);
-        boolean full = presets.size() >= MAX_PRESETS;
-        add.setText(full ? "已达上限 " + MAX_PRESETS + " 个，请先删除一个" : "＋ 添加新音色");
-        add.setEnabled(!full);
+        Button add = pillButton(presets.size() >= MAX_PRESETS
+                ? "已达上限 " + MAX_PRESETS + " 个，请先删除一个" : "＋ 添加新音色", true);
+        add.setEnabled(presets.size() < MAX_PRESETS);
         add.setOnClickListener(v -> {
             if (loadPresets().size() >= MAX_PRESETS) {
                 Toast.makeText(this, "最多保存 5 个音色，请先删除一个", Toast.LENGTH_SHORT).show();
@@ -1894,14 +2142,20 @@ public class MainActivity extends Activity {
             }
             showVoiceEditor();
         });
-        box.addView(add);
+        LinearLayout.LayoutParams addParams = fullWidth();
+        addParams.topMargin = dp(14);
+        box.addView(add, addParams);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
 
         voiceDialog = new AlertDialog.Builder(this)
-                .setTitle("音色")
-                .setView(box)
+                .setView(scroll)
                 .setNegativeButton("关闭", null)
                 .create();
+        voiceDialog.setOnShowListener(d -> styleWindow(voiceDialog));
         voiceDialog.show();
+        styleWindow(voiceDialog);
     }
 
     private void reopenVoiceManager() {
@@ -1929,12 +2183,8 @@ public class MainActivity extends Activity {
         final float[] pitch = {1f};
         final float[] rate = {1f};
 
-        float density = getResources().getDisplayMetrics().density;
-        int pad = Math.round(20 * density);
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, Math.round(8 * density), pad, 0);
+        LinearLayout box = sheetBox();
+        box.addView(sheetTitle("添加音色"));
 
         box.addView(settingLabel("音色"));
         final Spinner spinner = new Spinner(this);
@@ -1989,7 +2239,6 @@ public class MainActivity extends Activity {
         box.addView(rateBar);
 
         final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("添加音色")
                 .setView(box)
                 .setPositiveButton("保存", (d, w) -> {
                     List<Preset> presets = loadPresets();
@@ -2017,13 +2266,17 @@ public class MainActivity extends Activity {
                 .setNegativeButton("取消", (d, w) -> applyActivePreset())
                 .create();
 
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
-                .setOnClickListener(v -> {
-                    applyVoiceChoice(spinner.getSelectedItemPosition(), voices);
-                    setVoiceParams(pitch[0], rate[0]);
-                    previewSpeak();
-                }));
+        dialog.setOnShowListener(d -> {
+            styleWindow(dialog);
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                    .setOnClickListener(v -> {
+                        applyVoiceChoice(spinner.getSelectedItemPosition(), voices);
+                        setVoiceParams(pitch[0], rate[0]);
+                        previewSpeak();
+                    });
+        });
         dialog.show();
+        styleWindow(dialog);
         // 打开时先随机读一段 15 字，方便听当前音色
         previewSpeak();
     }
@@ -2032,8 +2285,8 @@ public class MainActivity extends Activity {
         TextView view = new TextView(this);
         view.setText(text);
         view.setTextSize(13);
-        view.setTextColor(Color.parseColor("#4E5969"));
-        view.setPadding(0, 14, 0, 2);
+        view.setTextColor(UI_TEXT_SOFT);
+        view.setPadding(0, dp(12), 0, dp(2));
         return view;
     }
 
@@ -2386,11 +2639,7 @@ public class MainActivity extends Activity {
             final JSONObject info = fetchRemoteVersion();
             runOnUiThread(() -> {
                 if (info == null) {
-                    new AlertDialog.Builder(this)
-                            .setTitle("检查更新")
-                            .setMessage("检查失败，请检查网络后重试")
-                            .setPositiveButton("知道了", null)
-                            .show();
+                    showInfo("检查更新", "检查失败，请检查网络后重试");
                     return;
                 }
                 int code = info.optInt("versionCode", 0);
@@ -2398,11 +2647,7 @@ public class MainActivity extends Activity {
                 String url = info.optString("url", "");
                 String notes = info.optString("notes", "");
                 if (code <= currentVersionCode() || url.isEmpty()) {
-                    new AlertDialog.Builder(this)
-                            .setTitle("检查更新")
-                            .setMessage("已是最新版本 " + appVersionName())
-                            .setPositiveButton("知道了", null)
-                            .show();
+                    showInfo("检查更新", "已是最新版本 " + appVersionName());
                 } else {
                     showUpdateDialog(name, notes, url);
                 }
@@ -2415,12 +2660,8 @@ public class MainActivity extends Activity {
         if (!notes.isEmpty()) {
             message += "\n\n" + notes;
         }
-        new AlertDialog.Builder(this)
-                .setTitle("发现新版本")
-                .setMessage(message)
-                .setPositiveButton("立即更新", (dialog, which) -> downloadAndInstall(apkUrl))
-                .setNegativeButton("以后再说", null)
-                .show();
+        showConfirm("发现新版本", message, "立即更新", false,
+                () -> downloadAndInstall(apkUrl));
     }
 
     private void registerUpdateReceiver() {

@@ -965,7 +965,7 @@ public class MainActivity extends Activity {
         layout.addView(topRow, fullWidth());
 
         TextView hint = new TextView(this);
-        hint.setText("点角色即可切换；点头像可换；名字太长时点名字看全名。");
+        hint.setText("点名字切换角色；点头像换头像；名字太长时点名字看全名。");
         hint.setTextSize(13);
         hint.setTextColor(UI_HINT);
         hint.setPadding(0, dp(8), 0, dp(4));
@@ -1056,7 +1056,6 @@ public class MainActivity extends Activity {
 
     private LinearLayout defaultRoleCard(boolean active, int cardWidth) {
         LinearLayout card = roleCardShell(active);
-        card.setOnClickListener(v -> selectRole(""));
         ImageView avatar = new ImageView(this);
         setRoleAvatar(avatar, "");
         avatar.setContentDescription("小云头像，固定不可更换");
@@ -1083,7 +1082,6 @@ public class MainActivity extends Activity {
 
     private LinearLayout roleCard(final Role role, boolean active, int cardWidth) {
         LinearLayout card = roleCardShell(active);
-        card.setOnClickListener(v -> selectRole(role.id));
         ImageView avatar = new ImageView(this);
         setRoleAvatar(avatar, role.id);
         avatar.setContentDescription("更换" + role.name + "的头像");
@@ -1105,14 +1103,17 @@ public class MainActivity extends Activity {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER);
         Button edit = chipButton("编辑", UI_ACCENT);
-        actions.addView(edit);
+        edit.setClickable(true);
+        actions.addView(edit, new LinearLayout.LayoutParams(
+                0, dp(32), 1f));
         Button del = chipButton("删除", UI_DANGER);
+        del.setClickable(true);
         LinearLayout.LayoutParams delParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                0, dp(32), 1f);
         delParams.leftMargin = dp(6);
         actions.addView(del, delParams);
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         actionParams.topMargin = dp(8);
         card.addView(actions, actionParams);
 

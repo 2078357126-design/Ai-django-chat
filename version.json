@@ -1,6 +1,6 @@
 {
-  "versionCode": 39,
-  "versionName": "3.11",
+  "versionCode": 40,
+  "versionName": "3.12",
   "notify": true,
   "url": "https://raw.githubusercontent.com/2078357126-design/Ai-django-chat/main/dist-android/AIChat-android.apk",
   "notes": ""

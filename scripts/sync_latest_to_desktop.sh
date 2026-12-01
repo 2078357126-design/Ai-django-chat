@@ -9,7 +9,7 @@ PLIST="$HOME/Library/LaunchAgents/com.aichat.desktop-sync.plist"
 mkdir -p "$STAGE" "$AGENT_DIR" || exit 1
 cd "$ROOT/dist" || exit 1
 
-for f in AI-Chat-All-Platforms.zip AI-Chat-All-Platforms2.zip AIChat-android.apk; do
+for f in AI-Chat-All-Platforms.zip AI-Chat-All-Platforms2.zip AIChat-android.apk 使用说明.pdf; do
   [ -f "$f" ] || continue
   cp -f "$f" "$STAGE/$f" || exit 1
 done

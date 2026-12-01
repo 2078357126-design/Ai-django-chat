@@ -9,7 +9,7 @@ LOG="$HOME/Library/Caches/aichat_desktop_sync.log"
 mkdir -p "$DEST" || exit 1
 
 cd "$STAGE" || exit 1
-for f in AI-Chat-All-Platforms.zip AI-Chat-All-Platforms2.zip AIChat-android.apk 版本.txt; do
+for f in AI-Chat-All-Platforms.zip AI-Chat-All-Platforms2.zip AIChat-android.apk 使用说明.pdf 版本.txt; do
   [ -f "$f" ] || continue
   cp -f "$f" "$DEST/$f" || exit 1
 done

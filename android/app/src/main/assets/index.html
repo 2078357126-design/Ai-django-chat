@@ -467,6 +467,84 @@
     background: linear-gradient(90deg, #8fd6c3, #7fb9e0);
     width: 0;
   }
+  /* 第一次打开的引导：一张一张介绍功能，按钮和别处同一套 */
+  .guide-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(52, 75, 70, .36);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .guide-card {
+    width: 100%;
+    max-width: 360px;
+    background: #fffdfa;
+    border: 1px solid rgba(205, 232, 222, .9);
+    border-radius: 24px;
+    box-shadow: 0 18px 44px rgba(96, 140, 128, .22);
+    padding: 22px 20px 18px;
+    text-align: center;
+  }
+  .guide-badge {
+    display: inline-block;
+    font-size: 11px;
+    color: #5f857c;
+    background: #eef7f2;
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+  .guide-title {
+    margin: 10px 0 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: #3c5a52;
+  }
+  .guide-body {
+    margin-top: 10px;
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: #4f6b64;
+    text-align: left;
+    white-space: pre-wrap;
+  }
+  .guide-dots {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  .guide-dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #dcebe5;
+  }
+  .guide-dots i.on { background: #63bfa6; }
+  .guide-next {
+    width: 100%;
+    margin-top: 16px;
+    height: 42px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #63bfa6 0%, #6f9fd0 100%);
+    color: #fff;
+    font-size: 14px;
+    box-shadow: 0 6px 14px rgba(124, 185, 196, .26);
+  }
+  .guide-next:active {
+    transform: scale(.93) translateY(1px);
+    box-shadow: 0 2px 6px rgba(124, 185, 196, .2);
+  }
+  .guide-hint {
+    margin-top: 12px;
+    font-size: 11.5px;
+    color: #93afa7;
+  }
 </style>
 </head>
 <body>
@@ -1481,8 +1559,88 @@
     }
   }, true);
 
+  // 第一次打开时，一张一张介绍功能；看完记在本地，以后不再打扰
+  function showFirstRunGuide() {
+    var GUIDE_KEY = 'aichat_first_guide_v1';
+    try {
+      if (localStorage.getItem(GUIDE_KEY)) return;
+    } catch (e) { /* 无本地存储时每次都介绍 */ }
+
+    var steps = [
+      { title: '你好，我是小云', body: '在这里可以聊任何事。\n我会记得前面说过的话，接着聊就行。' },
+      { title: '先让它能说话', body: '右上角「更换 Key」粘贴 DeepSeek 的 API Key，就能开始。\n没有 Key 也没关系，点「模型」下载一个本地模型，断网也能聊。' },
+      { title: '聊天怎么用', body: '输入框打字，点「发送」。\n点自己消息下的「修改」可以改完重新生成，「删除」删掉那一条。\n右上角「清空」清空当前角色的全部记录。' },
+      { title: '角色和头像', body: '右上角「角色」可以切换或新建角色，小云的头像和名字固定。\n自定义角色点一下头像就能换，每个角色有独立记录和壁纸。' },
+      { title: '声音和壁纸', body: '「语音」里最多存 5 个音色，可以调音调和语速，还能试听。\n「壁纸」可以拍照、从相册选，或恢复默认。' },
+      { title: '之后的更新', body: '有新版本时，聊天里会出现「有新版本」的提示。\n点「立即更新」就好，不用卸载，记录都会保留。' },
+      { title: '祝你体验愉快', body: '想说什么直接找我。\n右边这些按钮都可以慢慢点开看看。', last: true }
+    ];
+
+    var index = 0;
+    var mask = document.createElement('div');
+    mask.className = 'guide-mask';
+    var card = document.createElement('div');
+    card.className = 'guide-card';
+    mask.appendChild(card);
+
+    function close() {
+      try { localStorage.setItem(GUIDE_KEY, 'done'); } catch (e) { /* 忽略 */ }
+      mask.remove();
+    }
+
+    function render() {
+      var step = steps[index];
+      card.innerHTML = '';
+      var badge = document.createElement('span');
+      badge.className = 'guide-badge';
+      badge.textContent = (index + 1) + ' / ' + steps.length;
+      var title = document.createElement('h2');
+      title.className = 'guide-title';
+      title.textContent = step.title;
+      var body = document.createElement('div');
+      body.className = 'guide-body';
+      body.textContent = step.body;
+      card.append(badge, title, body);
+
+      var dots = document.createElement('div');
+      dots.className = 'guide-dots';
+      for (var i = 0; i < steps.length; i++) {
+        var dot = document.createElement('i');
+        if (i === index) dot.className = 'on';
+        dots.appendChild(dot);
+      }
+      card.appendChild(dots);
+
+      if (step.last) {
+        var hint = document.createElement('div');
+        hint.className = 'guide-hint';
+        hint.textContent = '点击空白处关闭';
+        card.appendChild(hint);
+        mask.addEventListener('click', function (event) {
+          if (event.target === mask) close();
+        });
+        return;
+      }
+
+      var next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'guide-next';
+      next.textContent = '知道了';
+      next.addEventListener('click', function () {
+        index += 1;
+        render();
+      });
+      card.appendChild(next);
+    }
+
+    render();
+    document.body.appendChild(mask);
+  }
+
   // 延迟一拍，确保原生桥接已就绪后再读取角色和记录
   setTimeout(restoreHistory, 0);
+  // 稍等界面就位，再出现第一次使用的介绍
+  setTimeout(showFirstRunGuide, 600);
 
   // 原生层已经拿到更新说明时直接显示，页面后加载也不会漏
   if (window.Android && typeof Android.updateNotice === 'function') {

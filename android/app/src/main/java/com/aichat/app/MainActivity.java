@@ -30,6 +30,7 @@ import android.speech.tts.Voice;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Base64;
 import android.view.Gravity;
@@ -964,74 +965,37 @@ public class MainActivity extends Activity {
         layout.addView(topRow, fullWidth());
 
         TextView hint = new TextView(this);
-        hint.setText("点角色即可切换；点自定义角色的头像可更换，小云头像固定。");
+        hint.setText("点角色即可切换；点头像可换；名字太长时点名字看全名。");
         hint.setTextSize(13);
         hint.setTextColor(UI_HINT);
-        hint.setPadding(0, dp(8), 0, dp(10));
+        hint.setPadding(0, dp(8), 0, dp(4));
         layout.addView(hint, fullWidth());
 
-        // 默认角色：置顶，名字和应用图标头像都不可更改
-        LinearLayout defaultRow = cardRow();
-        defaultRow.setOnClickListener(v -> selectRole(""));
-        ImageView defaultAvatar = new ImageView(this);
-        setRoleAvatar(defaultAvatar, "");
-        defaultAvatar.setContentDescription("小云头像，固定不可更换");
-        defaultAvatar.setOnClickListener(v -> showAvatarPicker(""));
-        int avatarSize = dp(44);
-        LinearLayout.LayoutParams defaultAvatarParams = new LinearLayout.LayoutParams(
-                avatarSize, avatarSize);
-        defaultAvatarParams.rightMargin = dp(10);
-        defaultRow.addView(defaultAvatar, defaultAvatarParams);
-        TextView defaultInfo = new TextView(this);
-        defaultInfo.setText("小云（默认）" + (activeId.isEmpty() ? "（使用中）" : "")
-                + "\n系统默认角色，名字和头像不可更改");
-        defaultInfo.setTextSize(14);
-        defaultInfo.setTextColor(activeId.isEmpty() ? UI_TEXT : UI_TEXT_SOFT);
-        defaultInfo.setPadding(dp(4), dp(4), dp(4), dp(4));
-        defaultRow.addView(defaultInfo, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        layout.addView(defaultRow, cardParams());
-
-        for (int i = 0; i < roles.size(); i++) {
-            final Role role = roles.get(i);
-            final boolean active = role.id.equals(activeId);
-
-            LinearLayout row = cardRow();
-
-            ImageView avatar = new ImageView(this);
-            setRoleAvatar(avatar, role.id);
-            avatar.setContentDescription("更换" + role.name + "的头像");
-            avatar.setOnClickListener(v -> showAvatarPicker(role.id));
-            LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(
-                    avatarSize, avatarSize);
-            avatarParams.rightMargin = dp(10);
-            row.addView(avatar, avatarParams);
-
-            TextView info = new TextView(this);
-            String label = role.name + (role.gender.isEmpty() ? "" : "（" + role.gender + "）")
-                    + (active ? "（使用中）" : "");
-            String preview = role.story.isEmpty() ? "未填写设定"
-                    : (role.story.length() > 24 ? role.story.substring(0, 24) + "…" : role.story);
-            info.setText(label + "\n" + preview);
-            info.setTextSize(14);
-            info.setTextColor(active ? UI_TEXT : UI_TEXT_SOFT);
-            info.setPadding(dp(4), dp(4), dp(4), dp(4));
-            info.setOnClickListener(v -> selectRole(role.id));
-            row.addView(info, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            Button edit = chipButton("编辑", UI_ACCENT);
-            edit.setOnClickListener(v -> showRoleEditor(role));
-            row.addView(edit);
-
-            Button del = chipButton("删除", UI_DANGER);
-            LinearLayout.LayoutParams delParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            delParams.leftMargin = dp(6);
-            del.setOnClickListener(v -> confirmDeleteRole(role));
-            row.addView(del, delParams);
-
-            layout.addView(row, cardParams());
+        // 每个角色一张竖排小卡片：头像在上，名字在下
+        int gap = dp(10);
+        int cardWidth = Math.max(dp(116),
+                (getResources().getDisplayMetrics().widthPixels - dp(40) - gap) / 2);
+        List<android.view.View> cards = new ArrayList<>();
+        cards.add(defaultRoleCard(activeId.isEmpty(), cardWidth));
+        for (Role role : roles) {
+            cards.add(roleCard(role, role.id.equals(activeId), cardWidth));
+        }
+        for (int i = 0; i < cards.size(); i += 2) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.TOP);
+            LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(
+                    cardWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
+            row.addView(cards.get(i), first);
+            if (i + 1 < cards.size()) {
+                LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(
+                        cardWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
+                second.leftMargin = gap;
+                row.addView(cards.get(i + 1), second);
+            }
+            LinearLayout.LayoutParams rowParams = fullWidth();
+            rowParams.topMargin = gap;
+            layout.addView(row, rowParams);
         }
 
         Button create = pillButton("＋ 创建角色", true);
@@ -1051,6 +1015,110 @@ public class MainActivity extends Activity {
         scroll.setBackgroundColor(UI_BG);
         scroll.addView(layout);
         setContentView(scroll);
+    }
+
+    /** 角色卡片外壳：白底圆角，当前角色加一圈薄荷边。 */
+    private LinearLayout roleCardShell(boolean active) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setBackground(rounded(active ? 0xFFF7FDFB : UI_CARD,
+                active ? UI_ACCENT : 0, 18));
+        card.setPadding(dp(10), dp(14), dp(10), dp(10));
+        card.setElevation(dp(2));
+        card.setMinimumHeight(dp(122));
+        return card;
+    }
+
+    /** 头像下的名字：单行省略，被截断时点一下弹全名。 */
+    private TextView roleNameView(final String name, final String roleId, boolean active) {
+        TextView view = new TextView(this);
+        view.setText(name);
+        view.setTextSize(13.5f);
+        view.setTextColor(active ? UI_TEXT : UI_TEXT_SOFT);
+        view.setSingleLine(true);
+        view.setEllipsize(TextUtils.TruncateAt.END);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(dp(2), dp(8), dp(2), dp(2));
+        view.post(() -> {
+            android.text.Layout layout = view.getLayout();
+            final boolean cut = layout != null && layout.getEllipsisCount(0) > 0;
+            view.setOnClickListener(v -> {
+                if (cut) {
+                    Toast.makeText(this, name, Toast.LENGTH_SHORT).show();
+                } else {
+                    selectRole(roleId);
+                }
+            });
+        });
+        return view;
+    }
+
+    private LinearLayout defaultRoleCard(boolean active, int cardWidth) {
+        LinearLayout card = roleCardShell(active);
+        card.setOnClickListener(v -> selectRole(""));
+        ImageView avatar = new ImageView(this);
+        setRoleAvatar(avatar, "");
+        avatar.setContentDescription("小云头像，固定不可更换");
+        avatar.setOnClickListener(v -> showAvatarPicker(""));
+        LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(dp(56), dp(56));
+        card.addView(avatar, avatarParams);
+
+        TextView name = roleNameView("小云", "", active);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        card.addView(name, nameParams);
+
+        TextView note = new TextView(this);
+        note.setText(active ? "使用中 · 系统默认角色" : "系统默认角色，头像不可更换");
+        note.setTextSize(10.5f);
+        note.setTextColor(UI_HINT);
+        note.setGravity(Gravity.CENTER);
+        note.setMaxLines(2);
+        card.addView(note);
+        card.setLayoutParams(new LinearLayout.LayoutParams(cardWidth,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return card;
+    }
+
+    private LinearLayout roleCard(final Role role, boolean active, int cardWidth) {
+        LinearLayout card = roleCardShell(active);
+        card.setOnClickListener(v -> selectRole(role.id));
+        ImageView avatar = new ImageView(this);
+        setRoleAvatar(avatar, role.id);
+        avatar.setContentDescription("更换" + role.name + "的头像");
+        avatar.setOnClickListener(v -> showAvatarPicker(role.id));
+        card.addView(avatar, new LinearLayout.LayoutParams(dp(56), dp(56)));
+
+        TextView name = roleNameView(role.name, role.id, active);
+        card.addView(name, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView note = new TextView(this);
+        note.setText(active ? "使用中" : (role.gender.isEmpty() ? "　" : role.gender));
+        note.setTextSize(10.5f);
+        note.setTextColor(active ? UI_ACCENT : UI_HINT);
+        note.setGravity(Gravity.CENTER);
+        card.addView(note);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER);
+        Button edit = chipButton("编辑", UI_ACCENT);
+        actions.addView(edit);
+        Button del = chipButton("删除", UI_DANGER);
+        LinearLayout.LayoutParams delParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        delParams.leftMargin = dp(6);
+        actions.addView(del, delParams);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionParams.topMargin = dp(8);
+        card.addView(actions, actionParams);
+
+        card.setLayoutParams(new LinearLayout.LayoutParams(cardWidth,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return card;
     }
 
     private void confirmDeleteRole(final Role role) {

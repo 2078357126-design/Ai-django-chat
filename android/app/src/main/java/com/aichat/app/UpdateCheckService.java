@@ -135,10 +135,7 @@ public class UpdateCheckService extends JobService {
         PendingIntent pending = PendingIntent.getActivity(this, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String text = notes.isEmpty() ? "点开查看并更新" : notes;
-        if (text.length() > 120) {
-            text = text.substring(0, 120) + "…";
-        }
+        String text = "点开查看并更新";
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);

@@ -1,7 +1,7 @@
 {
-  "versionCode": 36,
-  "versionName": "3.8",
+  "versionCode": 37,
+  "versionName": "3.9",
   "notify": true,
   "url": "https://raw.githubusercontent.com/2078357126-design/Ai-django-chat/main/dist-android/AIChat-android.apk",
-  "notes": "按键统一成同一套可爱风：顶栏、列表、弹窗、确认框都用圆润软胶囊，按下去都会轻轻回弹；粉色和薄荷色只在需要区分的地方出现，不再有系统自带的方块按钮"
+  "notes": ""
 }

@@ -963,9 +963,7 @@
       var current = (info && info.version) || '3.0';
       fetchRemoteVersion(0).then(function (remote) {
         if (remote.versionName && remote.versionName !== current) {
-          var notes = remote.notes ? '\n\n' + remote.notes : '';
-          if (confirm('发现新版本 ' + remote.versionName
-            + '（当前 ' + current + '）' + notes + '\n\n是否前往下载？')) {
+          if (confirm('有新版本 ' + remote.versionName + '，是否前往下载？')) {
             window.open('https://github.com/2078357126-design/Ai-django-chat/releases/latest', '_blank');
           }
         } else {

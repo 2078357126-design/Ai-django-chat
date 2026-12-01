@@ -1398,8 +1398,6 @@
     }
     if (!info || info.notify === false) return;
     var version = (info.version || '').trim();
-    var notes = (info.notes || '').trim();
-    if (!notes) return;
     var key = 'aichat_update_notice_' + (version || 'unknown');
     try {
       if (localStorage.getItem(key) === 'closed') return;
@@ -1415,9 +1413,7 @@
     var head = document.createElement('div');
     head.className = 'notice-head';
     var title = document.createElement('span');
-    title.textContent = info.newVersion
-      ? '发现新版本 ' + version
-      : '更新内容 · ' + version;
+    title.textContent = '有新版本' + (version ? ' ' + version : '');
     var close = document.createElement('button');
     close.type = 'button';
     close.className = 'notice-close';
@@ -1428,10 +1424,6 @@
     });
     head.append(title, close);
     box.appendChild(head);
-
-    var body = document.createElement('div');
-    body.textContent = notes;
-    box.appendChild(body);
 
     if (info.newVersion && info.url) {
       var actions = document.createElement('div');

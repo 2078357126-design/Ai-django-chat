@@ -2599,7 +2599,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 启动时在后台检查更新：拿到说明后作为一条消息推到聊天界面，不弹窗。 */
+    /** 启动时在后台检查更新：有新版本就作为一条消息推到聊天界面，不弹窗。 */
     private void checkForUpdate() {
         try {
             JSONObject info = fetchRemoteVersion();
@@ -2609,17 +2609,15 @@ public class MainActivity extends Activity {
             final int remoteCode = info.getInt("versionCode");
             final String remoteName = info.optString("versionName", "");
             final String apkUrl = info.optString("url", "");
-            final String notes = info.optString("notes", "");
             // 未写 notify 时默认发送，明确写 false 才不通知
             final boolean notify = info.optBoolean("notify", true);
-            if (!notify || notes.isEmpty()) {
+            if (!notify) {
                 return;
             }
 
             boolean hasNew = remoteCode > currentVersionCode() && !apkUrl.isEmpty();
             JSONObject notice = new JSONObject();
             notice.put("version", remoteName);
-            notice.put("notes", notes);
             notice.put("url", hasNew ? apkUrl : "");
             notice.put("newVersion", hasNew);
             pendingUpdateNotice = notice.toString();
@@ -2656,12 +2654,8 @@ public class MainActivity extends Activity {
     }
 
     private void showUpdateDialog(String versionName, String notes, String apkUrl) {
-        String message = "发现新版本 " + versionName;
-        if (!notes.isEmpty()) {
-            message += "\n\n" + notes;
-        }
-        showConfirm("发现新版本", message, "立即更新", false,
-                () -> downloadAndInstall(apkUrl));
+        showConfirm("发现新版本", "有新版本 " + versionName + "，现在更新吗？",
+                "立即更新", false, () -> downloadAndInstall(apkUrl));
     }
 
     private void registerUpdateReceiver() {

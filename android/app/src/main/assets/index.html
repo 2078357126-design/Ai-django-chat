@@ -1596,9 +1596,40 @@
   // 第一次打开时，一张一张介绍功能；看完记在本地，以后不再打扰
   function showFirstRunGuide() {
     var GUIDE_KEY = 'aichat_first_guide_v1';
+
+    // 只有第一次安装才介绍；装过、聊天过、建过角色的老用户（含升级）都不再弹
+    function markSeen() {
+      try { localStorage.setItem(GUIDE_KEY, 'done'); } catch (e) { /* 忽略 */ }
+      try {
+        if (window.Android && typeof Android.markGuideSeen === 'function') Android.markGuideSeen();
+      } catch (e) { /* 忽略 */ }
+    }
+    var seen = false;
+    try { seen = localStorage.getItem(GUIDE_KEY) === 'done'; } catch (e) { /* 忽略 */ }
+    if (!seen) {
+      try {
+        if (window.Android && typeof Android.guideSeen === 'function') seen = Android.guideSeen();
+      } catch (e) { /* 忽略 */ }
+    }
+    if (seen) return;
+    var used = false;
     try {
-      if (localStorage.getItem(GUIDE_KEY)) return;
-    } catch (e) { /* 无本地存储时每次都介绍 */ }
+      if (window.Android && typeof Android.activeRole === 'function'
+          && Android.activeRole()) {
+        used = true;
+      }
+      for (var k = 0; k < localStorage.length; k++) {
+        var name = localStorage.key(k);
+        if (name && name.indexOf('aichat_') === 0 && name !== GUIDE_KEY) {
+          used = true;
+          break;
+        }
+      }
+    } catch (e) { /* 忽略 */ }
+    if (used) {
+      markSeen();
+      return;
+    }
 
     var steps = [
       { title: '你好，我是小云', body: '在这里可以聊任何事。\n我会记得前面说过的话，接着聊就行。' },
@@ -1618,7 +1649,7 @@
     mask.appendChild(card);
 
     function close() {
-      try { localStorage.setItem(GUIDE_KEY, 'done'); } catch (e) { /* 忽略 */ }
+      markSeen();
       mask.remove();
     }
 

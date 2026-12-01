@@ -1097,6 +1097,12 @@
       var role = findRole(activeRoleId());
       return role ? role.name : '';
     },
+    guideSeen: function () {
+      try { return localStorage.getItem('aichat_guide_seen') === '1'; } catch (e) { return false; }
+    },
+    markGuideSeen: function () {
+      try { localStorage.setItem('aichat_guide_seen', '1'); } catch (e) { /* 忽略 */ }
+    },
     speak: function (text) { readAloud(text); },
     stopSpeak: function () {
       if (window.speechSynthesis) speechSynthesis.cancel();

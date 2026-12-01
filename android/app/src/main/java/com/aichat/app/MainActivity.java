@@ -86,6 +86,7 @@ public class MainActivity extends Activity {
     private static final String KEY_PRESETS = "voice_presets";
     private static final String KEY_ACTIVE = "voice_active";
     private static final String KEY_ROLES = "roles";
+    private static final String KEY_GUIDE_SEEN = "guide_seen";
     private static final String KEY_ACTIVE_ROLE = "active_role";
     private static final int MAX_STORY = 1000;
     private static final int MAX_PRESETS = 5;
@@ -1757,6 +1758,19 @@ public class MainActivity extends Activity {
         public String roleName() {
             Role role = findActiveRole();
             return role == null ? "" : role.name;
+        }
+
+        /** 首次使用引导是否看过；存在 SharedPreferences 里，升级不会被清掉。 */
+        @JavascriptInterface
+        public boolean guideSeen() {
+            return getSharedPreferences(PREFS, MODE_PRIVATE)
+                    .getBoolean(KEY_GUIDE_SEEN, false);
+        }
+
+        @JavascriptInterface
+        public void markGuideSeen() {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_GUIDE_SEEN, true).apply();
         }
 
         @JavascriptInterface

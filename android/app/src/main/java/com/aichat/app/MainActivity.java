@@ -1105,10 +1105,12 @@ public class MainActivity extends Activity {
         actions.setGravity(Gravity.CENTER);
         Button edit = chipButton("编辑", UI_ACCENT);
         edit.setClickable(true);
+        edit.setOnClickListener(v -> showRoleEditor(role));
         actions.addView(edit, new LinearLayout.LayoutParams(
                 0, dp(32), 1f));
         Button del = chipButton("删除", UI_DANGER);
         del.setClickable(true);
+        del.setOnClickListener(v -> confirmDeleteRole(role));
         LinearLayout.LayoutParams delParams = new LinearLayout.LayoutParams(
                 0, dp(32), 1f);
         delParams.leftMargin = dp(6);
